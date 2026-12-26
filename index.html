@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>你会是哪本 Cult 文学里的主角</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html, body {
+    background: #f2efe8;
+    color: #0a0a0a;
+  }
+
+  body {
+    position: relative;
+    min-height: 100vh;
+    font-family: "ZCOOL XiaoWei", "STSong", "Songti SC", serif;
+    font-weight: 300;
+    line-height: 2;
+    letter-spacing: 0.05em;
+    overflow-x: hidden;
+  }
+
+  .stage {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .stage svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .grain {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.16;
+    mix-blend-mode: multiply;
+  }
+
+  main {
+    position: relative;
+    z-index: 2;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 17vh 11vw 12vh;
+  }
+
+  .title {
+    font-family: "Ma Shan Zheng", "ZCOOL XiaoWei", "STSong", serif;
+    font-size: 33px;
+    line-height: 1.45;
+    font-weight: 400;
+    margin-bottom: 7vh;
+    transform: rotate(-1deg);
+  }
+
+  .red {
+    color: #b80f18;
+  }
+
+  .note {
+    font-size: 14px;
+    max-width: 350px;
+    opacity: 0.7;
+    margin-bottom: 10vh;
+  }
+
+  .text-action {
+    display: inline-block;
+    background: none;
+    border: none;
+    padding: 0;
+    color: #0a0a0a;
+    font-family: inherit;
+    font-size: 18px;
+    letter-spacing: 0.18em;
+    text-decoration: underline;
+    text-underline-offset: 7px;
+    text-decoration-thickness: 1px;
+    cursor: pointer;
+  }
+
+  .text-action:hover {
+    color: #b80f18;
+  }
+
+  .counter {
+    font-size: 12px;
+    color: #b80f18;
+    letter-spacing: 0.24em;
+    margin-bottom: 4vh;
+  }
+
+  .question {
+    font-size: 22px;
+    line-height: 1.8;
+    margin-bottom: 8vh;
+  }
+
+  .option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 0 0 2.8vh;
+    color: #0a0a0a;
+    font-family: inherit;
+    font-size: 17px;
+    line-height: 1.75;
+    cursor: pointer;
+  }
+
+  .option:hover {
+    color: #b80f18;
+  }
+
+  .result-label {
+    font-size: 12px;
+    color: #b80f18;
+    letter-spacing: 0.24em;
+    margin-bottom: 4vh;
+  }
+
+  .result-title {
+    font-family: "Ma Shan Zheng", "ZCOOL XiaoWei", serif;
+    font-size: 29px;
+    line-height: 1.5;
+    margin-bottom: 5vh;
+  }
+
+  .result-desc {
+    font-size: 16px;
+    margin-bottom: 5vh;
+  }
+
+  .result-books {
+    font-size: 14px;
+    opacity: 0.78;
+    margin-bottom: 9vh;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  @media (max-width: 480px) {
+    main {
+      padding: 13vh 9vw 10vh;
+    }
+    .title {
+      font-size: 28px;
+    }
+    .question {
+      font-size: 19px;
+    }
+    .result-title {
+      font-size: 24px;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage"></div>
+
+  <svg class="grain" aria-hidden="true">
+    <filter id="noise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#noise)"/>
+  </svg>
+
+  <main>
+    <section id="start">
+      <h1 class="title">你会是哪本<br><span class="red">Cult 文学</span>里的主角</h1>
+      <p class="note">十八道小题。选完你会落进一个不属于日常的地方。仅供娱乐，不是专业心理测评。</p>
+      <button class="text-action" onclick="startTest()">开始</button>
+    </section>
+
+    <section id="quiz" class="hidden">
+      <div class="counter" id="counter"></div>
+      <h2 class="question" id="question"></h2>
+      <div id="options"></div>
+    </section>
+
+    <section id="result" class="hidden">
+      <div class="result-label">你的主角原型</div>
+      <h2 class="result-title" id="rTitle"></h2>
+      <p class="result-desc" id="rDesc"></p>
+      <div class="result-books" id="rBooks"></div>
+      <button class="text-action" onclick="restartTest()">再测一次</button>
+    </section>
+  </main>
+
+<script>
+  const baseScene = `
+    <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+      <rect width="390" height="844" fill="#e9e5da"/>
+      <rect y="0" width="390" height="430" fill="#d8d4c8"/>
+      <rect y="430" width="390" height="414" fill="#f2efe8"/>
+      <polygon points="0,430 390,430 390,455 0,448" fill="#c9c3b5"/>
+      <rect x="38" y="120" width="72" height="210" fill="#c2bcad" opacity="0.55"/>
+      <rect x="286" y="170" width="46" height="160" fill="#b8b1a2" opacity="0.45"/>
+    </svg>`;
+
+  const scenes = {
+    gothic: `
+      <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+        <rect width="390" height="844" fill="#d6d0c4"/>
+        <rect width="390" height="470" fill="#8d8378"/>
+        <polygon points="0,470 390,470 390,844 0,844" fill="#e3ddd2"/>
+        <polygon points="70,844 170,470 215,470 125,844" fill="#211d1a"/>
+        <polygon points="220,470 300,844 255,844 195,470" fill="#3a332d"/>
+        <rect x="0" y="455" width="390" height="18" fill="#b80f18" opacity="0.82"/>
+      </svg>`,
+    surreal: `
+      <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+        <rect width="390" height="844" fill="#e8e2d6"/>
+        <rect width="390" height="420" fill="#244c72"/>
+        <rect x="72" y="118" width="246" height="220" fill="#e8e2d6"/>
+        <rect x="112" y="180" width="166" height="120" fill="#17354f"/>
+        <ellipse cx="195" cy="610" rx="118" ry="72" fill="#171717"/>
+        <ellipse cx="195" cy="600" rx="82" ry="42" fill="#2a2a2a"/>
+      </svg>`,
+    dystopia: `
+      <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+        <rect width="390" height="844" fill="#cfd3d4"/>
+        <rect width="390" height="500" fill="#9fa7aa"/>
+        <polygon points="145,500 245,500 310,844 80,844" fill="#e7e7e2"/>
+        <rect x="178" y="150" width="34" height="34" fill="#202326"/>
+        <circle cx="195" cy="167" r="48" fill="none" stroke="#202326" stroke-width="7"/>
+        <rect x="0" y="492" width="390" height="10" fill="#b80f18"/>
+      </svg>`,
+    absurd: `
+      <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+        <rect width="390" height="844" fill="#e7e1d2"/>
+        <rect width="390" height="430" fill="#1d4f7a"/>
+        <circle cx="195" cy="330" r="150" fill="none" stroke="#c23a2b" stroke-width="34"/>
+        <path d="M40 720 C130 610, 260 610, 350 720" fill="none" stroke="#202020" stroke-width="22"/>
+        <rect x="0" y="424" width="390" height="12" fill="#202020"/>
+      </svg>`,
+    existential: `
+      <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+        <rect width="390" height="844" fill="#e9dcc4"/>
+        <rect width="390" height="520" fill="#e3c89d"/>
+        <rect y="520" width="390" height="324" fill="#f1e7d4"/>
+        <polygon points="390,520 390,844 120,844 250,520" fill="#b80f18" opacity="0.72"/>
+        <rect x="0" y="512" width="390" height="8" fill="#2a2520"/>
+      </svg>`,
+    baroque: `
+      <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+        <rect width="390" height="844" fill="#e7ece8"/>
+        <rect width="390" height="400" fill="#0e6680"/>
+        <polygon points="0,330 390,330 390,470 0,470" fill="#1f6b3c"/>
+        <polygon points="0,390 390,390 390,485 0,485" fill="#b82026"/>
+        <rect y="470" width="390" height="374" fill="#eef2ef"/>
+        <polygon points="0,0 92,0 72,844 0,844" fill="#b9d4d8" opacity="0.9"/>
+        <polygon points="298,0 390,0 390,844 322,844" fill="#b9d4d8" opacity="0.9"/>
+        <rect x="132" y="535" width="126" height="54" fill="#d8d2c4"/>
+        <rect x="146" y="520" width="18" height="18" fill="#9d2b24"/>
+        <rect x="178" y="524" width="18" height="14" fill="#9d2b24"/>
+        <rect x="212" y="521" width="18" height="17" fill="#9d2b24"/>
+        <path d="M195 590 C150 650, 245 700, 185 780" fill="none" stroke="#151515" stroke-width="10"/>
+      </svg>`
+  };
+
+  const questions = [
+    { q: "走进一个无法解释的房间，你最先注意什么？", opts: [
+      { text: "墙纸纹路好像在缓慢变化", t: "gothic" },
+      { text: "所有钟表停在不同时间", t: "surreal" },
+      { text: "房间里的人都在假装正常", t: "dystopia" },
+      { text: "一切礼貌得完全不合逻辑", t: "absurd" },
+      { text: "我为什么会在这里", t: "existential" },
+      { text: "墙角堆着几代人的旧物", t: "baroque" }
+    ]},
+    { q: "你更能接受哪种故事？", opts: [
+      { text: "没有鬼，但人心里有", t: "gothic" },
+      { text: "现实突然裂开一道缝", t: "surreal" },
+      { text: "整个社会安静得不对劲", t: "dystopia" },
+      { text: "越荒唐，越接近真相", t: "absurd" },
+      { text: "一个人独自承担选择", t: "existential" },
+      { text: "时间、记忆和家族缠在一起", t: "baroque" }
+    ]},
+    { q: "哪一种主角最吸引你？", opts: [
+      { text: "敏感、有罪感、反复自我审问", t: "gothic" },
+      { text: "普通到可怕，突然被命运击中", t: "surreal" },
+      { text: "清醒看着系统把自己吞掉", t: "dystopia" },
+      { text: "一本正经和荒谬世界谈判", t: "absurd" },
+      { text: "拒绝扮演别人期待的角色", t: "existential" },
+      { text: "被宏大命运裹挟的鲜活个体", t: "baroque" }
+    ]},
+    { q: "阅读时你最想获得什么？", opts: [
+      { text: "被压到深处的心理震动", t: "gothic" },
+      { text: "像做了一场醒不来的梦", t: "surreal" },
+      { text: "重新审视规则和自由", t: "dystopia" },
+      { text: "一边笑一边后背发凉", t: "absurd" },
+      { text: "确认人可以怎样活着", t: "existential" },
+      { text: "沉浸进繁复、浓密的语言世界", t: "baroque" }
+    ]},
+    { q: "面对不可靠叙述者，你的反应是？", opts: [
+      { text: "最爱猜他哪句在骗自己", t: "gothic" },
+      { text: "最好他自己也不知道发生了什么", t: "surreal" },
+      { text: "从官方说法里找裂缝", t: "dystopia" },
+      { text: "他越胡说我越想往下看", t: "absurd" },
+      { text: "看他如何为自己的话负责", t: "existential" },
+      { text: "享受叙述本身的华丽和迷宫感", t: "baroque" }
+    ]},
+    { q: "哪个画面最像你的精神状态？", opts: [
+      { text: "雨夜路灯发灰，心里有话没说", t: "gothic" },
+      { text: "午睡太久，醒来不知几点", t: "surreal" },
+      { text: "空荡大厅，广播还在响", t: "dystopia" },
+      { text: "所有人严肃地说着疯话", t: "absurd" },
+      { text: "傍晚站在路口，没有既定方向", t: "existential" },
+      { text: "旧庭院、藤蔓和黄昏的光", t: "baroque" }
+    ]},
+    { q: "你更怕哪一种结局？", opts: [
+      { text: "主角到最后也没被理解", t: "gothic" },
+      { text: "一切恢复正常，像什么都没发生", t: "surreal" },
+      { text: "反抗之后变成新的规则", t: "dystopia" },
+      { text: "原来所有挣扎只是流程", t: "absurd" },
+      { text: "主角从未真正选择过", t: "existential" },
+      { text: "所有故事被一句话轻轻抹掉", t: "baroque" }
+    ]},
+    { q: "如果改写一个经典场景，你会？", opts: [
+      { text: "把沉默写成内心崩塌", t: "gothic" },
+      { text: "让现实细节全部错位", t: "surreal" },
+      { text: "让权威亲口承认系统荒谬", t: "dystopia" },
+      { text: "给严肃场面加一个不合时宜的细节", t: "absurd" },
+      { text: "让人物当众拒绝剧本", t: "existential" },
+      { text: "把一瞬间拉成几代人的记忆", t: "baroque" }
+    ]},
+    { q: "你怎么理解文学里的“黑暗”？", opts: [
+      { text: "藏在愧疚和欲望里", t: "gothic" },
+      { text: "日常表面下的陌生感", t: "surreal" },
+      { text: "来自权力、语言和制度", t: "dystopia" },
+      { text: "通过夸张和笑声出现", t: "absurd" },
+      { text: "来自自由带来的眩晕", t: "existential" },
+      { text: "来自时间、衰老与遗忘", t: "baroque" }
+    ]},
+    { q: "哪类句子最容易抓住你？", opts: [
+      { text: "带着痛感，但非常精确", t: "gothic" },
+      { text: "平静描述不可能发生的事", t: "surreal" },
+      { text: "冷静、锋利、像判决书", t: "dystopia" },
+      { text: "严肃得过分，反而很好笑", t: "absurd" },
+      { text: "短、硬，像一句自我确认", t: "existential" },
+      { text: "绵长、华丽、意象层层叠叠", t: "baroque" }
+    ]},
+    { q: "你愿意和哪种人物待一个晚上？", opts: [
+      { text: "话不多，但能聊到最深", t: "gothic" },
+      { text: "带你穿过很多门，不解释目的地", t: "surreal" },
+      { text: "能把复杂规则一条条拆开", t: "dystopia" },
+      { text: "嘴很毒，但意外讲道理", t: "absurd" },
+      { text: "不劝你，只陪你做决定", t: "existential" },
+      { text: "记得所有旧故事和小物件", t: "baroque" }
+    ]},
+    { q: "你对慢节奏的容忍度？", opts: [
+      { text: "可以，只要心理张力不断", t: "gothic" },
+      { text: "可以，只要细节持续怪异", t: "surreal" },
+      { text: "可以，只要压迫感持续累积", t: "dystopia" },
+      { text: "不能太闷，最好有黑色幽默", t: "absurd" },
+      { text: "可以，只要人物足够诚实", t: "existential" },
+      { text: "很喜欢，愿意沉进长段落", t: "baroque" }
+    ]},
+    { q: "哪个词最接近你想读的书？", opts: [
+      { text: "灼烧", t: "gothic" },
+      { text: "恍惚", t: "surreal" },
+      { text: "窒息", t: "dystopia" },
+      { text: "歪斜", t: "absurd" },
+      { text: "清醒", t: "existential" },
+      { text: "浓稠", t: "baroque" }
+    ]},
+    { q: "你更相信哪种表达？", opts: [
+      { text: "人的内心比行为更真实", t: "gothic" },
+      { text: "梦和现实没有明确边界", t: "surreal" },
+      { text: "语言和制度会塑造人", t: "dystopia" },
+      { text: "荒诞是对严肃世界的反击", t: "absurd" },
+      { text: "行动定义一个人", t: "existential" },
+      { text: "记忆和叙事保存世界", t: "baroque" }
+    ]},
+    { q: "故事没有明确答案时，你会？", opts: [
+      { text: "觉得余味很长", t: "gothic" },
+      { text: "享受悬在半空的感觉", t: "surreal" },
+      { text: "追问它揭示了什么结构", t: "dystopia" },
+      { text: "本来就不该有标准答案", t: "absurd" },
+      { text: "接受答案要由自己活出来", t: "existential" },
+      { text: "愿意在迷宫里多停留", t: "baroque" }
+    ]},
+    { q: "哪种名场面最戳你？", opts: [
+      { text: "一个人在道德边缘彻底暴露", t: "gothic" },
+      { text: "主角发现身体或身份不对", t: "surreal" },
+      { text: "个人在庞大机器前毫无还手之力", t: "dystopia" },
+      { text: "葬礼、审判或战争变成滑稽戏", t: "absurd" },
+      { text: "主角平静做出一个重大选择", t: "existential" },
+      { text: "一场暴雨、狂欢或家族聚会", t: "baroque" }
+    ]},
+    { q: "读完后你最想留下什么？", opts: [
+      { text: "很久散不掉的沉重", t: "gothic" },
+      { text: "对日常世界的轻微怀疑", t: "surreal" },
+      { text: "清醒而不安的独立感", t: "dystopia" },
+      { text: "想拉人一起大笑和吐槽", t: "absurd" },
+      { text: "一种不依附别人的踏实", t: "existential" },
+      { text: "像过完了很长的一生", t: "baroque" }
+    ]},
+    { q: "最后一题：你为什么翻开一本名著？", opts: [
+      { text: "想看见人最复杂的部分", t: "gothic" },
+      { text: "想体验另一种感知方式", t: "surreal" },
+      { text: "想知道人为什么会服从", t: "dystopia" },
+      { text: "想确认荒谬也可以写得伟大", t: "absurd" },
+      { text: "想看人怎样夺回自己", t: "existential" },
+      { text: "想进入一个完整、浓密的世界", t: "baroque" }
+    ]}
+  ];
+
+  const results = {
+    gothic: {
+      title: "罪与罚式主角 · 在罪感里自我审判",
+      desc: "你敏感、内耗，会被愧疚和道德困境抓住。你不是在找刺激，而是在看一个人怎样把自己逼到无处可逃。",
+      books: "对应作品：《罪与罚》陀思妥耶夫斯基<br>同类：《地下室手记》《呼啸山庄》"
+    },
+    surreal: {
+      title: "变形记式主角 · 被日常突然抛下",
+      desc: "你对身份错位和世界失灵很敏感。平静地接受一件不可能的事，才是属于你的那种不安。",
+      books: "对应作品：《变形记》卡夫卡<br>同类：《城堡》《小径分岔的花园》"
+    },
+    dystopia: {
+      title: "1984式主角 · 在规则里保持清醒",
+      desc: "你警惕权力、语言和制度。别人看见秩序，你看见秩序背后的线，以及人怎样被慢慢牵住。",
+      books: "对应作品：《1984》乔治·奥威尔<br>同类：《美丽新世界》《我们》"
+    },
+    absurd: {
+      title: "第二十二条军规式主角 · 笑着对抗荒谬",
+      desc: "你用笑拆解僵硬和规训。越是一本正经的荒唐，越能让你一边笑，一边觉得后背发凉。",
+      books: "对应作品：《第二十二条军规》约瑟夫·海勒<br>同类：《好兵帅克历险记》《审判》"
+    },
+    existential: {
+      title: "局外人式主角 · 拒绝按剧本表演",
+      desc: "你看重真诚、选择和自由。热闹的剧情不是必需，你更在意一个人敢不敢不替自己找借口。",
+      books: "对应作品：《局外人》阿尔贝·加缪<br>同类：《西西弗神话》《恶心》"
+    },
+    baroque: {
+      title: "百年孤独式主角 · 被时间与记忆缠绕",
+      desc: "你愿意沉进繁复、浓密、回旋的世界。家族、旧物、黄昏和几代人的命运，对你天然有吸引力。",
+      books: "对应作品：《百年孤独》加西亚·马尔克斯<br>同类：《卡拉马佐夫兄弟》《追忆似水年华》"
+    }
+  };
+
+  let idx = 0;
+  let score = {};
+
+  window.startTest = function () {
+    idx = 0;
+    score = {};
+    document.getElementById("start").classList.add("hidden");
+    document.getElementById("result").classList.add("hidden");
+    document.getElementById("quiz").classList.remove("hidden");
+    renderQuestion();
+  };
+
+  window.restartTest = function () {
+    idx = 0;
+    score = {};
+    document.getElementById("quiz").classList.add("hidden");
+    document.getElementById("result").classList.add("hidden");
+    document.getElementById("start").classList.remove("hidden");
+    document.getElementById("stage").innerHTML = baseScene;
+    window.scrollTo(0, 0);
+  };
+
+  function renderQuestion() {
+    if (idx >= questions.length) {
+      showResult();
+      return;
+    }
+
+    const item = questions[idx];
+    document.getElementById("counter").textContent = "第 " + (idx + 1) + " / 18 题";
+    document.getElementById("question").textContent = item.q;
+
+    const box = document.getElementById("options");
+    box.innerHTML = "";
+
+    item.opts.forEach(function (o) {
+      const b = document.createElement("button");
+      b.className = "option";
+      b.textContent = o.text;
+      b.onclick = function () {
+        score[o.t] = (score[o.t] || 0) + 1;
+        idx++;
+        renderQuestion();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  function showResult() {
+    const order = ["gothic", "surreal", "dystopia", "absurd", "existential", "baroque"];
+    let best = "gothic";
+    let max = -1;
+
+    order.forEach(function (k) {
+      const v = score[k] || 0;
+      if (v > max) {
+        max = v;
+        best = k;
+      }
+    });
+
+    try {
+      document.getElementById("stage").innerHTML = scenes[best] || baseScene;
+    } catch (e) {}
+
+    const r = results[best];
+    document.getElementById("rTitle").textContent = r.title;
+    document.getElementById("rDesc").textContent = r.desc;
+    document.getElementById("rBooks").innerHTML = r.books;
+
+    document.getElementById("quiz").classList.add("hidden");
+    document.getElementById("result").classList.remove("hidden");
+    window.scrollTo(0, 0);
+  }
+
+  document.getElementById("stage").innerHTML = baseScene;
+</script>
+</body>
+</html>
