@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>如何攻略一只奶蛙</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --ink: #4a3817;
+    --soft: #806b42;
+    --card: rgba(255, 253, 245, 0.92);
+    --line: #f0e0b0;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 20px 12px 44px;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 20% 10%, #fff8d8 0 180px, transparent 181px),
+      linear-gradient(180deg, #fffbe9 0%, #ffe7a1 100%);
+  }
+  .app {
+    width: min(100%, 560px);
+    margin: 0 auto;
+    padding: 26px 20px 28px;
+    border-radius: 36px;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.7);
+    box-shadow: 0 22px 60px rgba(176, 136, 36, .18);
+  }
+  h1, h2, h3, p { margin: 0; }
+  .title { text-align: center; font-size: 23px; font-weight: 800; }
+  .sub {
+    margin-top: 8px;
+    text-align: center;
+    color: var(--soft);
+    line-height: 1.7;
+    font-size: 14px;
+  }
+  .stage {
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .frog-wrap {
+    width: 250px;
+    position: relative;
+    z-index: 1;
+    transform-origin: 50% 90%;
+    animation: float 2.8s ease-in-out infinite;
+  }
+  .frog-wrap.happy { animation: hop .6s ease-in-out infinite; }
+  .frog-wrap.angry { animation: shake .45s ease-in-out infinite; }
+  .frog-wrap.wild { animation: wiggle .38s ease-in-out infinite; }
+  .frog-wrap.sad { animation: droop 2.2s ease-in-out infinite; }
+  .frog-wrap.shy { animation: shyBob 1.6s ease-in-out infinite; }
+  .frog-wrap.back { animation: none; }
+  .shadow {
+    position: absolute;
+    bottom: 18px;
+    width: 190px;
+    height: 22px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(120,90,20,.22), transparent 70%);
+    filter: blur(6px);
+  }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+  @keyframes hop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+  @keyframes shake { 0%,100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+  @keyframes wiggle { 0%,100% { transform: rotate(-4deg) scale(1); } 50% { transform: rotate(4deg) scale(1.02); } }
+  @keyframes droop { 0%,100% { transform: translateY(2px) scaleY(.98); } 50% { transform: translateY(5px) scaleY(.97); } }
+  @keyframes shyBob { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.02); } }
+  /* ===== 粒子层 ===== */
+  .particles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 2;
+  }
+  .particle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    font-size: 18px;
+    line-height: 1;
+    opacity: 0;
+    animation-fill-mode: forwards;
+  }
+  .star {
+    color: #ffd54a;
+    text-shadow: 0 0 6px rgba(255, 200, 60, .8);
+    animation: starFloat 1.1s ease-out forwards;
+  }
+  .fire {
+    font-size: 20px;
+    animation: fireRise 0.9s ease-out forwards;
+  }
+  .anger {
+    color: #e04b2a;
+    font-weight: 900;
+    font-size: 22px;
+    text-shadow: 0 0 5px rgba(255, 120, 60, .7);
+    animation: angerPop 0.8s ease-out forwards;
+  }
+  .blush {
+    color: #ff7aa2;
+    font-weight: 800;
+    font-size: 20px;
+    text-shadow: 0 0 5px rgba(255, 120, 160, .7);
+    animation: blushFloat 1.2s ease-out forwards;
+  }
+  @keyframes starFloat {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(.4) rotate(0deg); }
+    20%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1) rotate(var(--rot)); }
+  }
+  @keyframes fireRise {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+    20%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15); }
+  }
+  @keyframes angerPop {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+    25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1); }
+  }
+  @keyframes blushFloat {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+    20%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15); }
+  }
+  .name-box {
+    margin: 18px 0 14px;
+    padding: 14px;
+    border-radius: 20px;
+    background: rgba(255,255,255,.65);
+    border: 1px solid var(--line);
+  }
+  .name-box label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+  .name-box input {
+    width: 100%; padding: 12px 13px; border: 1px solid var(--line); border-radius: 14px;
+    font-family: inherit; background: rgba(255,255,255,.85); outline: none;
+  }
+  .name-box .hint { margin-top: 7px; color: var(--soft); font-size: 12px; }
+  .status { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 10px 0; font-size: 14px; font-weight: 700; }
+  .heart { padding: 7px 14px; border-radius: 999px; background: #fff0a6; transition: .25s; }
+  .heart.low { background: #ffd2c2; color: #a83c22; }
+  .heart.mid { background: #fff0a6; }
+  .heart.high { background: #dff2b8; color: #3f7423; }
+  .bar { height: 12px; border-radius: 999px; background: #efe6c8; overflow: hidden; }
+  .bar i {
+    display: block; height: 100%; width: 50%; border-radius: inherit;
+    background: linear-gradient(90deg, #ff8a65, #ffd166 45%, #79b851);
+    transition: width .35s ease;
+  }
+  .feedback { min-height: 44px; margin: 14px 0; text-align: center; line-height: 1.6; font-size: 14px; }
+  .feedback.good { color: #477a27; }
+  .feedback.bad { color: #b4482c; }
+  .feedback.shy { color: #d46fa2; }
+  .question { text-align: center; font-size: 19px; line-height: 1.5; margin-bottom: 16px; }
+  .options { display: grid; gap: 11px; }
+  button { font-family: inherit; border: none; cursor: pointer; }
+  .option {
+    width: 100%; padding: 14px 16px; border-radius: 18px;
+    background: rgba(255,255,255,.78); color: var(--ink);
+    font-weight: 600; text-align: left; line-height: 1.5;
+    box-shadow: 0 6px 18px rgba(180,140,40,.12);
+    border: 1px solid rgba(241,226,181,.85);
+    transition: transform .15s ease, background .15s ease;
+  }
+  .option:hover { transform: translateY(-2px); background: #fff3b4; }
+  .option.selected { background: #fff3b4; border-color: #f2c94c; box-shadow: 0 8px 20px rgba(210, 160, 40, .18); }
+  .option:disabled { cursor: default; transform: none; opacity: .45; }
+  .primary {
+    width: 100%; padding: 15px; border-radius: 18px; color: #fff;
+    background: linear-gradient(135deg, #ffd166, #ff9a3c);
+    font-weight: 700; box-shadow: 0 10px 24px rgba(255,154,60,.35);
+  }
+  .back { width: auto; margin-top: 14px; padding: 9px 15px; border-radius: 999px; background: transparent; color: var(--soft); font-size: 13px; }
+  .hidden { display: none; }
+  .center { text-align: center; }
+  .tag { display: inline-block; margin-top: 12px; padding: 7px 14px; border-radius: 999px; background: #edf6cf; font-size: 13px; }
+  .result-line { margin-top: 14px; padding: 13px 15px; border-radius: 18px; background: #fff6d8; border: 1px solid #f0dfa4; line-height: 1.7; font-size: 15px; }
+  .unlock { margin-top: 12px; color: var(--soft); font-size: 13px; }
+  .wall { margin-top: 26px; padding-top: 20px; border-top: 1px dashed var(--line); }
+  .wall h3 { margin-bottom: 13px; font-size: 15px; text-align: center; }
+  .wall input, .wall textarea {
+    width: 100%; padding: 12px 13px; margin-bottom: 9px;
+    border: 1px solid var(--line); border-radius: 14px;
+    font-family: inherit; background: rgba(255,255,255,.78); outline: none;
+  }
+  .wall textarea { min-height: 70px; resize: vertical; }
+  .send { width: 100%; padding: 12px; border-radius: 16px; background: #f8e797; font-weight: 700; }
+  .msg-list { display: grid; gap: 9px; max-height: 250px; margin-top: 14px; overflow-y: auto; }
+  .msg { padding: 11px 13px; border-radius: 15px; background: #fff9e4; border: 1px solid #efe0a4; line-height: 1.5; font-size: 14px; }
+  .msg .meta { margin-bottom: 3px; color: #9a8750; font-size: 12px; }
+  .tip { margin-top: 9px; color: #a08f5d; font-size: 12px; text-align: center; }
+  .after-count { font-size: 17px; font-weight: 700; line-height: 1.8; }
+  .after-line { margin-top: 6px; font-size: 18px; line-height: 1.8; }
+  .after-hint { margin-top: 14px; color: var(--soft); font-size: 13px; }
+</style>
+</head>
+<body>
+<main class="app">
+  <section id="start">
+    <h1 class="title">如何攻略一只奶蛙</h1>
+    <p class="sub">它没有脖子，也不打算解释自己。<br>它就蹲在那儿，看着你。</p>
+    <div class="stage">
+      <div class="frog-wrap" id="startFrog"></div>
+      <div class="shadow"></div>
+    </div>
+    <div class="name-box">
+      <label for="playerName">你叫什么？</label>
+      <input id="playerName" maxlength="12" placeholder="不填也可以，它会叫你路过的人类">
+      <div class="hint">最多 12 个字，只写简单称呼。</div>
+    </div>
+    <div class="options" style="margin-top:14px">
+      <button class="primary" id="startBtn">慢慢走过去</button>
+    </div>
+    <section class="wall">
+      <h3>对奶蛙说一句话</h3>
+      <input id="nickInput" maxlength="12" placeholder="昵称（默认用上面的名字）">
+      <textarea id="msgInput" maxlength="80" placeholder="比如：瓶盖我放门口了"></textarea>
+      <button class="send" id="sendBtn">塞进奶蛙的小信箱</button>
+      <div class="msg-list" id="msgList"></div>
+      <div class="tip">本地小信箱：留言只保存在当前浏览器，别人看不到</div>
+    </section>
+  </section>
+  <section id="afterMsg" class="hidden center">
+    <div class="stage">
+      <div class="frog-wrap" id="afterFrog"></div>
+      <div class="shadow"></div>
+    </div>
+    <p class="after-count" id="afterCount"></p>
+    <p class="after-line">一一得一，一二得二，三三得六</p>
+    <p class="after-hint">奶蛙算完了，正在让开位置……</p>
+  </section>
+  <section id="quiz" class="hidden">
+    <div class="stage">
+      <div class="frog-wrap" id="frog"></div>
+      <div class="shadow"></div>
+    </div>
+    <div class="status">
+      <span id="step"></span>
+      <span class="heart" id="heart">好感度 50</span>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <p class="feedback" id="feedback">奶蛙正在观察你……</p>
+    <h2 class="question" id="question"></h2>
+    <div class="options" id="options"></div>
+    <button class="back" id="backBtn">← 返回上一题</button>
+  </section>
+  <section id="result" class="hidden center">
+    <div class="stage">
+      <div class="frog-wrap" id="resultFrog"></div>
+      <div class="shadow"></div>
+    </div>
+    <h1 class="title" id="resultTitle"></h1>
+    <div class="tag" id="resultTag"></div>
+    <div class="result-line" id="resultLine"></div>
+    <p class="sub" id="resultText"></p>
+    <div class="unlock" id="unlock"></div>
+    <div class="options" style="margin-top:20px">
+      <button class="primary" id="restartBtn">再攻略一次奶蛙</button>
+    </div>
+  </section>
+</main>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const BAD_WORDS = ["敏感词1", "敏感词2", "广告", "脏话1", "脏话2"];
+  const FORBIDDEN = /(<|>|&#|javascript:|data:|vbscript:|https?:\/\/|www\.)/i;
+  function cleanText(str) {
+    return String(str == null ? "" : str)
+      .replace(/[\u0000-\u001F\u007F]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  function compact(str) { return cleanText(str).replace(/\s+/g, ""); }
+  function hasBadWord(str) {
+    const s = compact(str).toLowerCase();
+    return BAD_WORDS.some(w => s.includes(compact(w).toLowerCase()));
+  }
+  function isUnsafeText(str) { return FORBIDDEN.test(str); }
+  function validateName(raw) {
+    const name = cleanText(raw);
+    if (!name) return { ok: true, name: "路过的人类" };
+    if (name.length > 12) return { ok: false, error: "名字最多 12 个字。" };
+    if (isUnsafeText(name)) return { ok: false, error: "名字里不能放链接或奇怪代码。" };
+    if (hasBadWord(name)) return { ok: false, error: "这个称呼奶蛙不接受，换一个。" };
+    return { ok: true, name };
+  }
+  function validateMessage(nick, text) {
+    if (!text) return "说句话再走。";
+    if (text.length > 80) return "最多 80 个字。";
+    if (nick.length > 12) return "昵称最多 12 个字。";
+    if (isUnsafeText(text) || isUnsafeText(nick)) return "只能写简单对话，不能放链接或代码。";
+    if (hasBadWord(text) || hasBadWord(nick)) return "这句话奶蛙不爱听，换一句。";
+    return "";
+  }
+  let uid = 0;
+  let playerName = "路过的人类";
+  let afterTimer = null;
+
+  function frogSVG(state) {
+    const gid = "frogGrad" + (++uid);
+    const bid = "bellyGrad" + uid;
+    const sid = "shineGrad" + uid;
+    if (state === "back") {
+      return `
+      <svg viewBox="0 0 320 340" width="100%" height="100%">
+        <defs>
+          <radialGradient id="${gid}" cx="44%" cy="24%" r="85%">
+            <stop offset="0%" stop-color="#fff6b8" />
+            <stop offset="48%" stop-color="#ffe255" />
+            <stop offset="100%" stop-color="#e8aa1e" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="160" cy="314" rx="118" ry="15" fill="rgba(120,85,10,.18)" />
+        <ellipse cx="108" cy="296" rx="34" ry="15" fill="#c99422" />
+        <ellipse cx="212" cy="296" rx="34" ry="15" fill="#c99422" />
+        <ellipse cx="42" cy="226" rx="20" ry="36" fill="#ffe255" />
+        <ellipse cx="278" cy="226" rx="20" ry="36" fill="#ffe255" />
+        <circle cx="42" cy="258" r="15" fill="#8f6a33" />
+        <circle cx="278" cy="258" r="15" fill="#8f6a33" />
+        <path d="M160 38 C232 38 278 98 282 178 C286 252 246 306 160 312 C74 306 34 252 38 178 C42 98 88 38 160 38 Z"
+              fill="url(#${gid})" />
+      </svg>`;
+    }
+    let face = "";
+    const eyeOuter = "#cfe08a";
+    const eyeInner = "#1b1b1b";
+    const eyeL = { x: 112, y: 118 };
+    const eyeR = { x: 208, y: 118 };
+    if (state === "happy") {
+      face = `
+        <path d="M88 116 Q112 96 136 116" stroke="#2f331c" stroke-width="6" fill="none" stroke-linecap="round" />
+        <path d="M184 116 Q208 96 232 116" stroke="#2f331c" stroke-width="6" fill="none" stroke-linecap="round" />
+        <path d="M134 154 Q160 170 186 154" stroke="#7a5326" stroke-width="5" fill="none" stroke-linecap="round" />
+        <ellipse cx="96" cy="144" rx="12" ry="8" fill="#ff9f86" opacity=".45" />
+        <ellipse cx="224" cy="144" rx="12" ry="8" fill="#ff9f86" opacity=".45" />
+      `;
+    } else if (state === "angry") {
+      face = `
+        <path d="M84 88 L136 104" stroke="#5a3a1d" stroke-width="6" stroke-linecap="round" />
+        <path d="M236 88 L184 104" stroke="#5a3a1d" stroke-width="6" stroke-linecap="round" />
+        <circle cx="${eyeL.x}" cy="${eyeL.y}" r="28" fill="${eyeOuter}" />
+        <circle cx="${eyeR.x}" cy="${eyeR.y}" r="28" fill="${eyeOuter}" />
+        <circle cx="${eyeL.x}" cy="${eyeL.y + 2}" r="16" fill="${eyeInner}" />
+        <circle cx="${eyeR.x}" cy="${eyeR.y + 2}" r="16" fill="${eyeInner}" />
+        <circle cx="${eyeL.x + 5}" cy="${eyeL.y - 4}" r="5" fill="#fff" />
+        <circle cx="${eyeR.x + 5}" cy="${eyeR.y - 4}" r="5" fill="#fff" />
+        <path d="M142 160 Q160 150 178 160" stroke="#7a5326" stroke-width="5" fill="none" stroke-linecap="round" />
+      `;
+    } else if (state === "sad") {
+      face = `
+        <path d="M86 102 Q112 112 134 100" stroke="#5a3a1d" stroke-width="5" fill="none" stroke-linecap="round" />
+        <path d="M186 100 Q208 112 234 102" stroke="#5a3a1d" stroke-width="5" fill="none" stroke-linecap="round" />
+        <circle cx="${eyeL.x}" cy="${eyeL.y}" r="28" fill="${eyeOuter}" />
+        <circle cx="${eyeR.x}" cy="${eyeR.y}" r="28" fill="${eyeOuter}" />
+        <circle cx="${eyeL.x}" cy="${eyeL.y + 3}" r="16" fill="${eyeInner}" />
+        <circle cx="${eyeR.x}" cy="${eyeR.y + 3}" r="16" fill="${eyeInner}" />
+        <circle cx="${eyeL.x + 5}" cy="${eyeL.y - 3}" r="4.5" fill="#fff" />
+        <circle cx="${eyeR.x + 5}" cy="${eyeR.y - 3}" r="4.5" fill="#fff" />
+        <path d="M144 162 Q160 154 176 162" stroke="#7a5326" stroke-width="5" fill="none" stroke-linecap="round" />
+        <path d="M102 142 Q100 156 106 160 Q112 156 110 142 Z" fill="#9fd4f0" opacity=".8" />
+        <path d="M218 142 Q216 156 222 160 Q228 156 226 142 Z" fill="#9fd4f0" opacity=".8" />
+      `;
+    } else if (state === "wild") {
+      face = `
+        <circle cx="${eyeL.x}" cy="${eyeL.y}" r="30" fill="${eyeOuter}" />
+        <circle cx="${eyeR.x}" cy="${eyeR.y}" r="30" fill="${eyeOuter}" />
+        <circle cx="${eyeL.x}" cy="${eyeL.y + 1}" r="18" fill="${eyeInner}" />
+        <circle cx="${eyeR.x}" cy="${eyeR.y + 1}" r="18" fill="${eyeInner}" />
+        <circle cx="${eyeL.x + 6}" cy="${eyeL.y - 6}" r="6" fill="#fff" />
+        <circle cx="${eyeR.x + 6}" cy="${eyeR.y - 6}" r="6" fill="#fff" />
+        <ellipse cx="160" cy="162" rx="12" ry="9" fill="#7a5326" />
+      `;
+    } else if (state === "shy") {
+      face = `
+        <circle cx="${eyeL.x}" cy="${eyeL.y}" r="28" fill="${eyeOuter}" />
+        <circle cx="${eyeR.x}" cy="${eyeR.y}" r="28" fill="${eyeOuter}" />
+        <circle cx="${eyeL.x}" cy="${eyeL.y + 1}" r="16" fill="${eyeInner}" />
+        <circle cx="${eyeR.x}" cy="${eyeR.y + 1}" r="16" fill="${eyeInner}" />
+        <circle cx="${eyeL.x + 5}" cy="${eyeL.y - 5}" r="5" fill="#fff" />
+        <circle cx="${eyeR.x + 5}" cy="${eyeR.y - 5}" r="5" fill="#fff" />
+        <path d="M146 156 Q160 164 174 156" stroke="#7a5326" stroke-width="4.5" fill="none" stroke-linecap="round" />
+        <ellipse cx="96" cy="144" rx="14" ry="10" fill="#ff9f86" opacity=".55" />
+        <ellipse cx="224" cy="144" rx="14" ry="10" fill="#ff9f86" opacity=".55" />
+      `;
+    } else {
+      face = `
+        <circle cx="${eyeL.x}" cy="${eyeL.y}" r="28" fill="${eyeOuter}" />
+        <circle cx="${eyeR.x}" cy="${eyeR.y}" r="28" fill="${eyeOuter}" />
+        <circle cx="${eyeL.x}" cy="${eyeL.y + 1}" r="16" fill="${eyeInner}" />
+        <circle cx="${eyeR.x}" cy="${eyeR.y + 1}" r="16" fill="${eyeInner}" />
+        <circle cx="${eyeL.x + 5}" cy="${eyeL.y - 5}" r="5" fill="#fff" />
+        <circle cx="${eyeR.x + 5}" cy="${eyeR.y - 5}" r="5" fill="#fff" />
+        <path d="M146 156 Q160 164 174 156" stroke="#7a5326" stroke-width="4.5" fill="none" stroke-linecap="round" />
+      `;
+    }
+    return `
+    <svg viewBox="0 0 320 340" width="100%" height="100%">
+      <defs>
+        <radialGradient id="${gid}" cx="44%" cy="24%" r="85%">
+          <stop offset="0%" stop-color="#fff6b8" />
+          <stop offset="48%" stop-color="#ffe255" />
+          <stop offset="100%" stop-color="#e8aa1e" />
+        </radialGradient>
+        <radialGradient id="${bid}" cx="50%" cy="48%" r="72%">
+          <stop offset="0%" stop-color="#fffaf0" />
+          <stop offset="65%" stop-color="#fbebc9" />
+          <stop offset="100%" stop-color="#eed6a4" />
+        </radialGradient>
+        <radialGradient id="${sid}" cx="42%" cy="30%" r="60%">
+          <stop offset="0%" stop-color="#fffbe0" stop-opacity=".5" />
+          <stop offset="100%" stop-color="#fffbe0" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="160" cy="314" rx="118" ry="15" fill="rgba(120,85,10,.18)" />
+      <ellipse cx="108" cy="296" rx="34" ry="15" fill="#c99422" />
+      <ellipse cx="212" cy="296" rx="34" ry="15" fill="#c99422" />
+      <path d="M160 38 C232 38 278 98 282 178 C286 252 246 306 160 312 C74 306 34 252 38 178 C42 98 88 38 160 38 Z"
+            fill="url(#${gid})" />
+      <ellipse cx="160" cy="240" rx="94" ry="70" fill="url(#${bid})" />
+      <ellipse cx="142" cy="216" rx="44" ry="30" fill="url(#${sid})" />
+      <ellipse cx="46" cy="206" rx="20" ry="38" fill="#ffe255" />
+      <ellipse cx="274" cy="206" rx="20" ry="38" fill="#ffe255" />
+      <circle cx="46" cy="242" r="15" fill="#8f6a33" />
+      <circle cx="274" cy="242" r="15" fill="#8f6a33" />
+      ${face}
+    </svg>`;
+  }
+
+  const questions = [
+    { q: "奶蛙突然“哦齁齁齁”地狂笑。你怎么办？", options: [
+      { text: "跟着一起笑，虽然不知道在笑什么", value: 15, state: "wild", tag: "crazy" },
+      { text: "严肃要求它说明笑点并写检讨", value: -15, state: "angry", tag: "control" },
+      { text: "先掏手机录下来发群里", value: -8, state: "angry", tag: "mock" }
+    ]},
+    { q: "它盯着你手里的半块饼干。", options: [
+      { text: "掰一小块，郑重递给它", value: 12, state: "happy", tag: "respect" },
+      { text: "当场吃完，还舔一下手指", value: -20, state: "angry", tag: "mock" },
+      { text: "给它瓶盖，说这是限定饼干", value: 14, state: "wild", tag: "crazy" }
+    ]},
+    { q: "奶蛙以不合理的速度跑了。", options: [
+      { text: "不追，坐原地等它愿意回来", value: 15, state: "happy", tag: "respect" },
+      { text: "边追边喊它名字，整栋楼都听见", value: -10, state: "angry", tag: "control" },
+      { text: "抄近道扑过去把它抱住", value: -18, state: "angry", tag: "control" }
+    ]},
+    { q: "半夜醒来，你发现奶蛙正趴在被子上抢你枕头。", options: [
+      { text: "把枕头让给它，自己睡边缘", value: 14, state: "happy", tag: "respect" },
+      { text: "强行抱回蛙窝，进行睡前谈判", value: -14, state: "angry", tag: "control" },
+      { text: "翻到它背面，和它比谁更赖床", value: 10, state: "wild", tag: "crazy" }
+    ]},
+    { q: "它把最宝贝的瓶盖推到你面前。", options: [
+      { text: "双手收下，放进专属小盒子", value: 16, state: "happy", tag: "respect" },
+      { text: "拿起来看一眼：就这？", value: -25, state: "angry", tag: "mock" },
+      { text: "回赠一根鞋带，完成庄严交换", value: 12, state: "wild", tag: "crazy" }
+    ]},
+    { q: "你悄悄凑近奶蛙，直线距离只剩五厘米。", options: [
+      { text: "保持安静，等它先动", value: 10, state: "happy", tag: "respect" },
+      { text: "突然凑更近，看它会不会炸毛", value: -12, state: "angry", tag: "control" },
+      { text: "停住不动，认真看它的眼睛", value: 9, state: "shy", tag: "shy", secret: true }
+    ]},
+    { q: "下雨了，它蹲在花坛边不肯动。", options: [
+      { text: "撑伞站旁边，不催它", value: 14, state: "happy", tag: "respect" },
+      { text: "直接把它夹到屋檐下", value: -16, state: "angry", tag: "control" },
+      { text: "陪它一起淋雨发疯", value: 10, state: "wild", tag: "crazy" }
+    ]},
+    { q: "最后，它转身，露出整个背面。", options: [
+      { text: "不绕到前面，尊重它不想被看", value: 15, state: "happy", tag: "respect" },
+      { text: "绕一圈硬要看它正脸", value: -22, state: "back", tag: "control" },
+      { text: "对着背面小声说：行，你酷", value: 8, state: "happy", tag: "respect" }
+    ]},
+    { q: "奶蛙打了一个很小的嗝。", options: [
+      { text: "假装没听见，给它留面子", value: 12, state: "happy", tag: "respect" },
+      { text: "紧张追问它是不是吃坏了", value: -8, state: "angry", tag: "control" },
+      { text: "当场宣布它获得“嗝王”称号", value: 10, state: "wild", tag: "crazy" }
+    ]}
+  ];
+
+  let current = 0, score = 50, answers = [], tags = {}, timer = null;
+  const $ = id => document.getElementById(id);
+
+  function spawnParticles(el, type) {
+    let layer = el.querySelector(".particles");
+    if (layer) layer.remove();
+    if (type !== "star" && type !== "fire" && type !== "blush") return;
+    layer = document.createElement("div");
+    layer.className = "particles";
+    el.appendChild(layer);
+    const count = type === "star" ? 9 : type === "fire" ? 8 : 7;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement("span");
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+      const dist = 55 + Math.random() * 45;
+      const dx = Math.cos(angle) * dist;
+      const dy = -Math.abs(Math.sin(angle) * dist) - 20 - Math.random() * 25;
+      p.style.setProperty("--dx", dx.toFixed(1) + "px");
+      p.style.setProperty("--dy", dy.toFixed(1) + "px");
+      p.style.left = (48 + Math.random() * 6) + "%";
+      p.style.top = (42 + Math.random() * 10) + "%";
+      p.style.animationDelay = (Math.random() * 0.15) + "s";
+      if (type === "star") {
+        p.className = "particle star";
+        p.textContent = Math.random() > 0.5 ? "✦" : "✧";
+        p.style.setProperty("--rot", (Math.random() * 360 - 180).toFixed(0) + "deg");
+      } else if (type === "fire") {
+        p.className = "particle " + (Math.random() > 0.5 ? "fire" : "anger");
+        p.textContent = Math.random() > 0.5 ? "🔥" : "💢";
+        p.style.left = (35 + Math.random() * 30) + "%";
+        p.style.top = (20 + Math.random() * 15) + "%";
+        p.style.setProperty("--dx", (dx * 0.4).toFixed(1) + "px");
+        p.style.setProperty("--dy", (-30 - Math.random() * 30).toFixed(1) + "px");
+      } else {
+        p.className = "particle blush";
+        p.textContent = Math.random() > 0.5 ? "❤" : "✿";
+        p.style.left = (40 + Math.random() * 20) + "%";
+        p.style.top = (25 + Math.random() * 18) + "%";
+        p.style.setProperty("--dx", (dx * 0.5).toFixed(1) + "px");
+        p.style.setProperty("--dy", (-25 - Math.random() * 20).toFixed(1) + "px");
+      }
+      layer.appendChild(p);
+    }
+    setTimeout(() => { if (layer && layer.parentNode) layer.remove(); }, 1300);
+  }
+
+  function paint(el, state) {
+    el.className = "frog-wrap " + state;
+    el.innerHTML = frogSVG(state);
+    if (state === "happy" || state === "wild") spawnParticles(el, "star");
+    if (state === "angry") spawnParticles(el, "fire");
+    if (state === "shy") spawnParticles(el, "blush");
+  }
+
+  function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+  function clearAfterTimer() { if (afterTimer) { clearTimeout(afterTimer); afterTimer = null; } }
+
+  function backToHome() {
+    clearAfterTimer();
+    $("afterMsg").classList.add("hidden");
+    $("quiz").classList.add("hidden");
+    $("result").classList.add("hidden");
+    $("start").classList.remove("hidden");
+    paint($("startFrog"), "idle");
+  }
+
+  function start() {
+    const result = validateName($("playerName").value);
+    if (!result.ok) { alert(result.error); return; }
+    playerName = result.name;
+    $("nickInput").placeholder = "昵称（默认：" + playerName + "）";
+    clearTimer(); clearAfterTimer();
+    current = 0; score = 50; answers = []; tags = {};
+    $("start").classList.add("hidden");
+    $("afterMsg").classList.add("hidden");
+    $("result").classList.add("hidden");
+    $("quiz").classList.remove("hidden");
+    render();
+  }
+
+  function render() {
+    clearTimer();
+    const item = questions[current];
+    $("step").textContent = `第 ${current + 1} / ${questions.length} 只奶蛙`;
+    $("question").textContent = item.q;
+    $("feedback").textContent = "奶蛙正在观察你……";
+    $("feedback").className = "feedback";
+    paint($("frog"), "idle");
+    $("backBtn").style.visibility = current === 0 ? "hidden" : "visible";
+    $("options").innerHTML = "";
+    item.options.forEach(option => {
+      const btn = document.createElement("button");
+      btn.className = "option";
+      btn.textContent = option.text;
+      if (answers[current] === option) btn.classList.add("selected");
+      btn.addEventListener("click", () => choose(option, btn));
+      $("options").appendChild(btn);
+    });
+    updateScore();
+  }
+
+  function choose(option, btn) {
+    clearTimer();
+    score += option.value;
+    answers[current] = option;
+    tags[option.tag] = (tags[option.tag] || 0) + 1;
+    updateScore();
+    document.querySelectorAll(".option").forEach(b => {
+      b.disabled = true;
+      b.style.opacity = b === btn ? "1" : ".45";
+    });
+    if (score < 0) {
+      $("feedback").textContent = "好感度跌破底线，奶蛙当场转过身。";
+      $("feedback").className = "feedback bad";
+      paint($("frog"), "back");
+      $("backBtn").style.visibility = "hidden";
+      timer = setTimeout(earlyFail, 750);
+      return;
+    }
+    if (option.secret) {
+      $("feedback").textContent = `奶蛙僵住三秒，然后慢慢把脸埋进肚皮：“${playerName}，别、别靠这么近……”`;
+      $("feedback").className = "feedback shy";
+      paint($("frog"), "shy");
+    } else if (option.value > 0) {
+      $("feedback").textContent = `好感度 +${option.value}，它明显高兴了一点。`;
+      $("feedback").className = "feedback good";
+      paint($("frog"), option.state);
+    } else {
+      $("feedback").textContent = `好感度 ${option.value}，它开始生气了。`;
+      $("feedback").className = "feedback bad";
+      paint($("frog"), option.state);
+    }
+    timer = setTimeout(() => {
+      current++;
+      if (current < questions.length) render();
+      else showResult();
+    }, 1050);
+  }
+
+  function updateScore() {
+    const shown = Math.max(0, Math.min(100, score));
+    $("heart").textContent = `好感度 ${shown}`;
+    $("bar").style.width = `${shown}%`;
+    $("heart").className = "heart " + (score <= 30 ? "low" : score >= 70 ? "high" : "mid");
+  }
+
+  function prev() {
+    if (current === 0) return;
+    clearTimer();
+    current--;
+    score = 50; tags = {};
+    for (let i = 0; i < current; i++) {
+      const picked = answers[i];
+      if (!picked) continue;
+      score += picked.value;
+      tags[picked.tag] = (tags[picked.tag] || 0) + 1;
+    }
+    render();
+  }
+
+  function earlyFail() {
+    $("quiz").classList.add("hidden");
+    $("result").classList.remove("hidden");
+    paint($("resultFrog"), "back");
+    $("resultTitle").textContent = "即时翻车：攻略提前结束";
+    $("resultTag").textContent = "好感度＜0";
+    $("resultLine").textContent = `奶蛙背过身：“${playerName}，你先冷静一下。”`;
+    $("resultText").textContent = "它没有发火，只是把你从可观察名单里划掉了。";
+    $("unlock").textContent = "触发规则：好感度一旦变成负数，立即失败。";
+  }
+
+  function showResult() {
+    $("quiz").classList.add("hidden");
+    $("result").classList.remove("hidden");
+    const respect = tags.respect || 0;
+    const control = tags.control || 0;
+    const shy = tags.shy || 0;
+    let result;
+
+    // 修改：需要同时触发shy并且好感≥48才走害羞结局
+    if (shy > 0 && score >= 48) {
+      result = { state: "shy", title: "隐藏彩蛋：五厘米的安静", tag: "害羞搭子",
+        line: `奶蛙把脸贴得更低：“${playerName}，……刚才什么都没发生。”`,
+        text: "它允许你靠近，但只允许五厘米以内的安静。",
+        unlock: "触发条件：近距离题选择凝视眼睛，并且整体好感不低于48。" };
+    } else if (score >= 82 && respect >= 5) {
+      result = { state: "wild", title: "隐藏结局：它允许你一起当蛙", tag: "真·同伙结局",
+        line: `奶蛙用瓶盖碰了碰你的手背：“${playerName}，明天还来。”`,
+        text: "它第一次主动碰了碰你的手背。不是驯化，是批准。",
+        unlock: "解锁条件：高好感 + 长期尊重。" };
+    } else if (control >= 5 && score <= 35) {
+      result = { state: "back", title: "隐藏结局：奶蛙拉黑了你", tag: "反面名场面",
+        line: `它没回头：“${playerName}，这边的花坛今天不开放。”`,
+        text: "它没有跑，只是慢慢转过身，从此你和电线杆没有区别。",
+        unlock: "解锁条件：频繁强行控制、无视边界。" };
+    } else if (score >= 70) {
+      result = { state: "wild", title: "奶蛙认你当发疯搭子", tag: "首席同伙",
+        line: `奶蛙把鞋带推给你：“${playerName}，这个归你保管。”`,
+        text: "它把瓶盖、鞋带和你一起纳入领地。",
+        unlock: "普通高好感结局。" };
+    } else if (score >= 48) {
+      result = { state: "happy", title: "暂时通过考察", tag: "三米内可待",
+        line: `它往旁边挪了挪，给你留出一小块位置：“坐吧，别靠太近。”`,
+        text: "它还没完全信任你，但已经允许你待在三米以内。",
+        unlock: "中等好感结局。" };
+    } else if (score >= 28) {
+      result = { state: "angry", title: "被列入观察名单", tag: "可疑人类",
+        line: `奶蛙眯起眼：“${playerName}，我还记着呢。”`,
+        text: "它记住了你的脸，也记住了你犯过的错。",
+        unlock: "偏低好感结局。" };
+    } else {
+      result = { state: "sad", title: "奶蛙连夜搬家了", tag: "花坛不受欢迎者",
+        line: `远处传来一声很轻的“哦齁”，不知道是不是在说再见。`,
+        text: "它带走全部瓶盖，只留下一阵轻蔑的笑声。",
+        unlock: "低好感结局，但它还正眼看着你。" };
+    }
+
+    paint($("resultFrog"), result.state);
+    $("resultTitle").textContent = result.title;
+    $("resultTag").textContent = result.tag;
+    $("resultLine").textContent = result.line;
+    $("resultText").textContent = result.text;
+    $("unlock").textContent = result.unlock;
+  }
+
+  function reset() {
+    clearTimer(); clearAfterTimer();
+    current = 0; score = 50; answers = []; tags = {};
+    $("result").classList.add("hidden");
+    $("quiz").classList.add("hidden");
+    $("afterMsg").classList.add("hidden");
+    $("start").classList.remove("hidden");
+    paint($("startFrog"), "idle");
+  }
+
+  const STORAGE_KEY = "naiwa_wall_ultimate_local";
+  const COOLDOWN_KEY = "naiwa_wall_cooldown_ultimate";
+  const HOUR_KEY = "naiwa_wall_hour_ultimate";
+  const MAX_KEEP = 50;
+  const COOLDOWN_MS = 30 * 1000;
+
+  function loadMessages() {
+    try {
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+  function saveMessages(list) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, MAX_KEEP)));
+  }
+
+  function showAfterMessage() {
+    clearAfterTimer();
+    const fakeX = 1 + Math.floor(Math.random() * 999);
+    $("afterCount").textContent = `你是第 ${fakeX} 个给奶蛙留言的人`;
+    $("start").classList.add("hidden");
+    $("quiz").classList.add("hidden");
+    $("result").classList.add("hidden");
+    $("afterMsg").classList.remove("hidden");
+    paint($("afterFrog"), "wild");
+    afterTimer = setTimeout(backToHome, 3200);
+  }
+
+  function canPost() {
+    const now = Date.now();
+    const last = Number(localStorage.getItem(COOLDOWN_KEY) || 0);
+    if (now - last < COOLDOWN_MS) {
+      return `奶蛙还在消化上一句，${Math.ceil((COOLDOWN_MS - (now - last)) / 1000)} 秒后再来。`;
+    }
+    let hour = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem(HOUR_KEY) || "[]");
+      if (Array.isArray(parsed)) hour = parsed;
+    } catch (e) {}
+    hour = hour.filter(t => typeof t === "number" && now - t < 60 * 60 * 1000);
+    localStorage.setItem(HOUR_KEY, JSON.stringify(hour));
+    if (hour.length >= 8) return "今天话有点多，歇一会儿。";
+    hour.push(now);
+    localStorage.setItem(HOUR_KEY, JSON.stringify(hour));
+    localStorage.setItem(COOLDOWN_KEY, String(now));
+    return "";
+  }
+
+  function renderMessages() {
+    const list = loadMessages();
+    $("msgList").innerHTML = "";
+    if (list.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "msg";
+      empty.textContent = "还没有留言，奶蛙在等第一句。";
+      $("msgList").appendChild(empty);
+      return;
+    }
+    list.slice(0, MAX_KEEP).forEach(item => {
+      if (!item || typeof item.nick !== "string" || typeof item.text !== "string") return;
+      const div = document.createElement("div");
+      div.className = "msg";
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = `${item.nick} · ${item.time || ""}`;
+      const body = document.createElement("div");
+      body.textContent = item.text;
+      div.appendChild(meta);
+      div.appendChild(body);
+      $("msgList").appendChild(div);
+    });
+  }
+
+  function sendMessage() {
+    const text = cleanText($("msgInput").value);
+    const manualNick = cleanText($("nickInput").value);
+    const nick = manualNick || playerName;
+    const err = validateMessage(nick, text);
+    if (err) { alert(err); return; }
+    const limitErr = canPost();
+    if (limitErr) { alert(limitErr); return; }
+    const now = new Date();
+    const time = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const list = loadMessages();
+    list.unshift({ nick, text, time });
+    saveMessages(list);
+    $("msgInput").value = "";
+    renderMessages();
+    showAfterMessage();
+  }
+
+  paint($("startFrog"), "idle");
+  $("startBtn").addEventListener("click", start);
+  $("backBtn").addEventListener("click", prev);
+  $("restartBtn").addEventListener("click", reset);
+  $("sendBtn").addEventListener("click", sendMessage);
+  renderMessages();
+});
+</script>
+</body>
+</html>
